@@ -4,7 +4,8 @@ import react from '@vitejs/plugin-react';
 
 export default defineConfig(() => {
   return {
-    base: '/eternal-rose/',
+    // Vercel ينشر من الجذر، وGitHub Pages من /eternal-rose/
+    base: process.env.VERCEL ? '/' : '/eternal-rose/',
 
     server: {
       port: 3000,
