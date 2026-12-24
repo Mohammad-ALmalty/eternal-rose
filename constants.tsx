@@ -1,23 +1,19 @@
+import { LoveReason } from './types';
 
-import React from 'react';
-import { Heart, Stars, Gift, Camera, BookHeart, Sparkles } from 'lucide-react';
-import { LoveReason, Memory } from './types';
-
+// shape: الشكل ثلاثي الأبعاد الذي تكوّنه القطع لهذا السبب (انظر scene/formations.ts)
 export const REASONS: LoveReason[] = [
-  { id: 1, text: "ابتسامتك التي تضيء عالمي", icon: "💖" },
-  { id: 2, text: "قلبك الطيب الذي يسع الجميع", icon: "✨" },
-  { id: 3, text: "ذكاؤك وروحك المرحة", icon: "🌹" },
-  { id: 4, text: "طريقة اهتمامك بأدق التفاصيل", icon: "🌙" },
-  { id: 5, text: "لأنكِ تجعلينني شخصاً أفضل", icon: "🦋" },
-  { id: 6, text: "ببساطة.. لأنكِ أنتِ", icon: "💍" }
+  { id: 1, text: "ابتسامتك التي تضيء عالمي", shape: "smile" },
+  { id: 2, text: "قلبك الطيب الذي يسع الجميع", shape: "heart" },
+  { id: 3, text: "ذكاؤك وروحك المرحة", shape: "rose" },
+  { id: 4, text: "طريقة اهتمامك بأدق التفاصيل", shape: "moon" },
+  { id: 5, text: "لأنكِ تجعلينني شخصاً أفضل", shape: "butterfly" },
+  { id: 6, text: "ببساطة.. لأنكِ أنتِ", shape: "ring" }
 ];
 
-// تم إفراغ الصور الافتراضية بناءً على طلبك لتظهر مشاعرك في حالة عدم وجود صور
-export const MEMORIES: Memory[] = [];
-
-export const NAV_ITEMS = [
-  { id: 'home', label: 'الرئيسية', icon: <Heart className="w-5 h-5" /> },
-  { id: 'ai-writer', label: 'رسالة خاصة', icon: <BookHeart className="w-5 h-5" /> },
-  { id: 'gallery', label: 'ذكرياتنا', icon: <Camera className="w-5 h-5" /> },
-  { id: 'reasons', label: 'لماذا أحبك؟', icon: <Sparkles className="w-5 h-5" /> },
+// رسالتك إليها. كل سطر يظهر وحده مع النزول، فغيّر الكلمات كما تحب
+export const LETTER = [
+  'خطيبتي الغالية،',
+  'لا توجد كلمات تصف حبي لكِ، لكن قلبي يخبركِ كل يوم أنكِ الأغلى في حياتي.',
+  'وجودكِ جعل أيامي أدفأ، ومعكِ صار للغد معنى أنتظره.',
+  'المحب لكِ للأبد، محمد',
 ];
