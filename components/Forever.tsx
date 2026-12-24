@@ -4,11 +4,11 @@ import { fx } from '../scene/fx';
 
 const PEARLS = 18;
 
-// اللآلئ تصل إلى الخاتم واحدة بعد الأخرى مع النزول، وعندما يكتمل يحدث التوسع الأخير
+// اللآلئ تصل إلى الخاتم واحدة بعد الأخرى مع النزول
 const Forever: React.FC = () => {
   const count = useRef(0);
   const gather = (progress: number) => {
-    const next = Math.min(PEARLS, Math.floor(progress * 1.6 * PEARLS));
+    const next = Math.min(PEARLS, Math.floor(progress * 1.2 * PEARLS));
     if (next === count.current) return;
     if (next > count.current) fx.pulse();
     count.current = next;
@@ -16,7 +16,7 @@ const Forever: React.FC = () => {
   };
 
   return (
-    <Chapter id="forever" steps={3} className="center forever" onProgress={gather} onForward={(step) => step === 2 && fx.bang()}>
+    <Chapter id="forever" steps={2} className="center forever" onProgress={gather}>
       {() => (
         <>
           <div className="stage" data-shape="heartLock" />

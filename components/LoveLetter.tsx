@@ -1,11 +1,10 @@
 import React from 'react';
 import Chapter from './Chapter';
 import { LETTER } from '../constants';
-import { fx } from '../scene/fx';
 
 // الظرف أولاً، ثم يصير قلباً وتظهر الرسالة سطراً بعد سطر
 const LoveLetter: React.FC = () => (
-  <Chapter id="letter" steps={LETTER.length + 1} className="row flip" onForward={(step) => step === 1 && fx.burst(1.2)}>
+  <Chapter id="letter" steps={LETTER.length + 1} className="row flip">
     {(step) => (
       <>
         <div className="stage" data-shape={step ? 'heart' : 'envelope'} />

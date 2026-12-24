@@ -1,17 +1,16 @@
 import React from 'react';
 import { ChevronDown } from 'lucide-react';
 import Chapter from './Chapter';
-import { fx } from '../scene/fx';
 
-// ما تكتبه القطع ثلاثية الأبعاد مع النزول، وعند القلب يحدث التوسع الكوني
+// ما تكتبه القطع ثلاثية الأبعاد مع النزول. ثلاث ضغطات متتالية عليها (data-bang) تطلق التوسع الكوني
 const SHAPES = ['word:أهلاً بك', 'word:يا خطيبتي', 'heart'];
 
 const Intro: React.FC = () => (
-  <Chapter id="intro" steps={SHAPES.length} className="center intro" onForward={(step) => step === 2 && fx.bang()}>
+  <Chapter id="intro" steps={SHAPES.length} className="center intro">
     {(step) => (
       <>
         <p className="welcome">أهلاً بكِ يا خطيبتي</p>
-        <div className="stage" data-shape={SHAPES[step]} />
+        <div className="stage" data-shape={SHAPES[step]} data-bang />
         <p className="down">
           انزلي للأسفل، فالحكاية لكِ
           <ChevronDown size={30} aria-hidden="true" />

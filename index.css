@@ -48,7 +48,7 @@ p { margin: 0; }
   padding: 40px var(--gutter);
 }
 .stage { display: block; width: 100%; height: min(78svh, 700px); }
-[data-shape] { -webkit-tap-highlight-color: transparent; }
+[data-bang] { touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 /* يثبت الفصل على الشاشة بينما يستمر النزول (انظر Chapter.tsx) */
 .pin { position: sticky; top: 0; }
 .copy { display: grid; justify-items: start; gap: 20px; }

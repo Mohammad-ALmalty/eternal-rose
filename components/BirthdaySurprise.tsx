@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import Chapter from './Chapter';
-import { fx } from '../scene/fx';
 
 const VOUCHERS = [
   "تذكرة لـ 'عشاء رومانسي' من اختيارك",
@@ -48,7 +47,7 @@ const BirthdaySurprise: React.FC = () => {
         <p className="lead">منذ أن التقينا أول مرة</p>
       </section>
 
-      <Chapter id="cake" steps={2} onForward={() => fx.bang()}>
+      <Chapter id="cake" steps={2}>
         {(step) => (
           <>
             <div className="stage" data-shape={step ? 'cakeOut' : 'cake'} />
@@ -62,7 +61,7 @@ const BirthdaySurprise: React.FC = () => {
         )}
       </Chapter>
 
-      <Chapter id="gift" steps={VOUCHERS.length + 1} className="row flip" onForward={(step) => step === 1 && fx.bang()}>
+      <Chapter id="gift" steps={VOUCHERS.length + 1} className="row flip">
         {(step) => (
           <>
             <div className="stage" data-shape={step ? 'giftOpen' : 'gift'} />

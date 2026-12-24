@@ -107,6 +107,8 @@ export class ShapeScene {
   private shape = '';
   private bangT = -1; // أقل من صفر: لا يوجد انفجار
   private gather = 1;
+  private taps = 0;
+  private lastTap = 0;
   private cosmos!: Formation; // pos هنا: زاوية، نصف قطر، ارتفاع
   private glow!: THREE.Sprite;
   private waves: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>[] = [];
@@ -194,8 +196,6 @@ export class ShapeScene {
     addEventListener('resize', this.resize);
     addEventListener('pointermove', this.onPointer, { passive: true });
     addEventListener('pointerout', this.onLeave);
-    fx.burst = (p = 1) => this.kick(5 * p);
-    fx.bang = this.bang;
     fx.pearls = (count) => { this.pearlCount = Math.min(count, MAX_PEARLS); };
     fx.pulse = () => { this.pulseV += 1.6; };
     // ننتظر الخط العربي قبل كتابة الكلمات بالقطع، ولا ننتظر أكثر من ثانيتين ونصف
@@ -216,7 +216,7 @@ export class ShapeScene {
     removeEventListener('resize', this.resize);
     removeEventListener('pointermove', this.onPointer);
     removeEventListener('pointerout', this.onLeave);
-    fx.burst = fx.bang = fx.pulse = fx.pearls = () => {};
+    fx.pulse = fx.pearls = () => {};
     [...this.meshes, ...this.waves, this.band, this.pearls[0].mesh, this.rose, this.drift].forEach((m) => {
       m.geometry.dispose();
       (m.material as THREE.Material).dispose();
@@ -302,8 +302,15 @@ export class ShapeScene {
   }
 
   private onClick = (e: MouseEvent) => {
-    const el = (e.target as Element).closest?.('[data-shape]');
-    if (el) this.bang();
+    // ثلاث ضغطات متتالية، بين كل واحدة والتي تليها أقل من 0.8 ثانية
+    if (!(e.target as Element).closest?.('[data-bang]')) { this.taps = 0; return; }
+    this.taps = e.timeStamp - this.lastTap < 800 ? this.taps + 1 : 1;
+    this.lastTap = e.timeStamp;
+    if (this.taps < 3) this.pulseV += 1.6;
+    else {
+      this.taps = 0;
+      this.bang();
+    }
   };
 
   private bang = () => {
