@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { FORMATIONS, WORD_FONT, word, ROSE_SCALE, ROSE_Y, rosePoint } from './formations';
-import { fx } from './fx';
+import { fx, type Cosmos } from './fx';
 
 // لون خلفية الصفحة مع كل شكل
 const MOOD: Record<string, string> = {
@@ -16,7 +16,8 @@ const VIEW: Record<string, [number, number]> = {
 
 // توقيت التوسع الكوني بالثواني: انكماش إلى نقطة، ثم انفجار وتوسع، ثم عودة للشكل
 const IMPLODE = 0.5;
-const BANG_END = 4.4;
+const SEARCH = 18; // مدة البحث عن الحبة الذهبية
+const READ = 10; // مدة بقاء الكلام بعد العثور عليها
 const COSMOS = ['#ffffff', '#bfe0ff', '#7fb2ff', '#b58cff', '#ff7ad1', '#ffd98a', '#ff9d6b'];
 
 const glowTexture = () => {
@@ -108,6 +109,11 @@ export class ShapeScene {
   private bangT = -1; // أقل من صفر: لا يوجد انفجار
   private gather = 1;
   private taps = 0;
+  private bangEnd = SEARCH;
+  private phase: Cosmos = 'off';
+  private foundAt = 0;
+  private startAngle = 0;
+  private gem!: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>; // الحبة التي تخبئ الكلام
   private lastTap = 0;
   private cosmos!: Formation; // pos هنا: زاوية، نصف قطر، ارتفاع
   private glow!: THREE.Sprite;
@@ -189,6 +195,9 @@ export class ShapeScene {
     this.drift.frustumCulled = false;
     this.scene.add(this.drift);
 
+    this.gem = new THREE.Mesh(geos[0], new THREE.MeshStandardMaterial({ color: '#ffc53d', emissive: '#ff9d00', metalness: 0.5, roughness: 0.2 }));
+    this.gem.visible = false;
+    this.scene.add(this.gem);
     this.buildCosmos();
     this.buildOrbit();
     this.resize();
@@ -216,8 +225,9 @@ export class ShapeScene {
     removeEventListener('resize', this.resize);
     removeEventListener('pointermove', this.onPointer);
     removeEventListener('pointerout', this.onLeave);
+    document.documentElement.style.cursor = '';
     fx.pulse = fx.pearls = () => {};
-    [...this.meshes, ...this.waves, this.band, this.pearls[0].mesh, this.rose, this.drift].forEach((m) => {
+    [...this.meshes, ...this.waves, this.band, this.pearls[0].mesh, this.rose, this.drift, this.gem].forEach((m) => {
       m.geometry.dispose();
       (m.material as THREE.Material).dispose();
     });
@@ -302,6 +312,15 @@ export class ShapeScene {
   }
 
   private onClick = (e: MouseEvent) => {
+    if (this.bangT >= 0) {
+      this.taps = 0;
+      if (this.phase === 'search' && this.overGem(e.clientX, e.clientY)) {
+        this.foundAt = this.bangT;
+        this.bangEnd = this.bangT + READ;
+        this.setPhase('found');
+      } else if (this.phase === 'found' && this.bangT - this.foundAt > 1.5) this.endBang();
+      return;
+    }
     // ثلاث ضغطات متتالية، بين كل واحدة والتي تليها أقل من 0.8 ثانية
     if (!(e.target as Element).closest?.('[data-bang]')) { this.taps = 0; return; }
     this.taps = e.timeStamp - this.lastTap < 800 ? this.taps + 1 : 1;
@@ -314,12 +333,53 @@ export class ShapeScene {
   };
 
   private bang = () => {
-    if (this.calm || !this.target || (this.bangT >= 0 && this.bangT < 1.4)) return;
+    if (this.calm || !this.target || this.bangT >= 0) return;
     this.bangT = 0;
+    this.bangEnd = SEARCH;
+    this.startAngle = Math.random() * Math.PI * 2;
+    this.setPhase('search');
     this.colorTime = 3;
     this.vel.fill(0);
     document.documentElement.style.setProperty('--mood', '#0b0526');
   };
+
+  private setPhase(phase: Cosmos) {
+    if (phase === this.phase) return;
+    this.phase = phase;
+    fx.onCosmos(phase);
+  }
+
+  private endBang() {
+    this.bangEnd = Math.min(this.bangEnd, this.bangT + 0.5);
+  }
+
+  private overGem(x: number, y: number) {
+    const p = this.gem.position.clone().project(this.camera);
+    return this.gem.visible && Math.hypot(((p.x + 1) / 2) * this.W - x, ((1 - p.y) / 2) * this.H - y) < 38;
+  }
+
+  // تدور ببطء داخل حدود الشاشة دائماً، وعند العثور عليها تكبر وتقف فوق الكلام
+  private spinGem(dt: number, u: number) {
+    const after = this.bangT - IMPLODE, gem = this.gem;
+    gem.visible = this.bangT >= 0 && after > 0;
+    const hover = this.phase === 'search' && this.overGem(this.pointer.x, this.pointer.y);
+    document.documentElement.style.cursor = hover ? 'pointer' : '';
+    if (!gem.visible) {
+      gem.position.copy(this.group.position);
+      gem.scale.setScalar(0.0001);
+      return;
+    }
+    const found = this.phase === 'found', a = this.startAngle + after * 0.16;
+    const to = found
+      ? new THREE.Vector3(0, this.H * 0.27 * u, 1)
+      : new THREE.Vector3(Math.cos(a) * this.W * 0.34 * u, Math.sin(a) * this.H * 0.27 * u, 1);
+    gem.position.lerp(to, 1 - Math.exp(-dt * 3));
+    const size = Math.max(this.scale * 0.045, 13 * u) * (found ? 2.4 : 1) * (1 + Math.sin(this.time * 5) * 0.12);
+    const leaving = Math.min(1, Math.max(0, (this.bangEnd - this.bangT) * 2));
+    gem.scale.setScalar(gem.scale.x + (size * leaving - gem.scale.x) * (1 - Math.exp(-dt * 6)));
+    gem.rotation.y = Math.sin(this.time * 1.4) * 0.6;
+    gem.material.emissiveIntensity = 0.55 + Math.sin(this.time * 5) * 0.35;
+  }
 
   private light() {
     const t = this.bangT, on = t >= 0;
@@ -330,7 +390,7 @@ export class ShapeScene {
       const flash = after < 0 ? (t / IMPLODE) ** 3 * 0.9 : 1.1 + 5.5 * Math.exp(-after * 4.5);
       this.glow.position.copy(this.group.position);
       this.glow.scale.setScalar(this.scale * flash);
-      this.glow.material.opacity = after < 0 ? 1 : Math.min(1, Math.max(0, (BANG_END - t) * 1.2)) * (0.55 + 0.45 * Math.exp(-after * 2));
+      this.glow.material.opacity = after < 0 ? 1 : Math.min(1, Math.max(0, (this.bangEnd - t) * 1.2)) * (0.55 + 0.45 * Math.exp(-after * 2));
     }
     this.waves.forEach((w, i) => {
       const a = after - i * 0.22;
@@ -449,14 +509,17 @@ export class ShapeScene {
     const t = this.time;
     if (this.bangT >= 0) {
       this.bangT += dt;
-      if (this.bangT >= BANG_END) {
+      if (this.bangT >= this.bangEnd) {
         this.bangT = -1;
+        this.setPhase('off');
         this.gather = 0;
         this.colorTime = 3;
         document.documentElement.style.setProperty('--mood', MOOD[this.shape] ?? MOOD.heart);
       }
     } else this.gather = Math.min(1, this.gather + dt / 1.6);
     this.chooseStage();
+    // إن نزلت إلى فصل آخر نجمع القطع فوراً
+    if (this.bangT >= 0 && this.active && !this.active.matches('[data-bang]')) this.endBang();
     this.frame++;
     if (!this.target) return;
 
@@ -487,8 +550,9 @@ export class ShapeScene {
     const roseOn = this.shape === 'rose' && !banging && this.gather > 0.6;
     const after = this.bangT - IMPLODE;
     // توسع سريع يتباطأ لكنه لا يتوقف، حتى تتجاوز الأطراف حدود الشاشة
-    const reach = ((Math.hypot(this.W, this.H) * u * 0.62) / this.scale) * (1 - Math.exp(-after * 1.5) + after * 0.05);
+    const reach = ((Math.hypot(this.W, this.H) * u * 0.62) / this.scale) * (1 - Math.exp(-after * 1.5) + Math.min(after, 4) * 0.05);
     const shrink = Math.exp(-dt * (2 + (Math.max(0, this.bangT) / IMPLODE) * 16));
+    const swirl = Math.min(after, 4) + Math.max(0, after - 4) * 0.2; // تهدأ المجرة ليسهل البحث
     const whirl = dt * 5;
     const look = banging ? this.cosmos : target;
     this.bloom = this.calm ? +roseOn : Math.max(0, Math.min(1, this.bloom + (roseOn ? dt / 2.6 : -dt * 2.5)));
@@ -510,7 +574,7 @@ export class ShapeScene {
       } else if (banging) {
         const c = this.cosmos.pos, R = c[k + 1];
         // الداخل يدور أسرع من الأطراف كما في المجرات
-        const a = c[k] - (after * 0.5) / (0.3 + R);
+        const a = c[k] - (swirl * 0.5) / (0.3 + R);
         pos[k] = Math.cos(a) * R * reach;
         pos[k + 1] = c[k + 2] * reach;
         pos[k + 2] = Math.sin(a) * R * reach;
@@ -559,6 +623,7 @@ export class ShapeScene {
     this.rose.scale.setScalar(ROSE_SCALE * (0.75 + 0.25 * grow));
 
     this.light();
+    this.spinGem(dt, u);
     this.spinOrbit(dt);
 
     // قلوب بعيدة تتساقط ببطء في الخلفية
